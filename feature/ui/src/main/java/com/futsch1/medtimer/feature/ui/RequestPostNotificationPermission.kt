@@ -1,6 +1,7 @@
 package com.futsch1.medtimer.feature.ui
 
 import android.Manifest.permission
+import android.app.AlarmManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -15,16 +16,18 @@ import com.futsch1.medtimer.core.common.helpers.safeStartActivity
 import com.futsch1.medtimer.core.ui.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-fun showEnableFullScreenIntentDialog(context: Context, notificationManager: NotificationManager) {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || notificationManager.canUseFullScreenIntent()) {
-        return
+fun showAlarmAccessDialogIfNeeded(context: Context, notificationManager: NotificationManager) {
+    val (message, action) = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms() ->
+            R.string.enable_alarm_dialog to Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && !notificationManager.canUseFullScreenIntent() ->
+            R.string.enable_notification_alarm_dialog to Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT
+        else -> return
     }
     MaterialAlertDialogBuilder(context)
-        .setMessage(R.string.enable_notification_alarm_dialog)
+        .setMessage(message)
         .setPositiveButton(R.string.ok) { _, _ ->
-            val intent = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
-                data = "package:${context.packageName}".toUri()
-            }
+            val intent = Intent(action, "package:${context.packageName}".toUri())
             safeStartActivity(context, intent)
         }
         .setNegativeButton(R.string.cancel) { _, _ -> }

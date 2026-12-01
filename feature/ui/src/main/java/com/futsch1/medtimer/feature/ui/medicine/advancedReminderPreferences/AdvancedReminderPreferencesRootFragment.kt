@@ -16,7 +16,7 @@ import com.futsch1.medtimer.core.ui.ReminderSummaryFormatter
 import com.futsch1.medtimer.core.ui.TimeFormatter
 import com.futsch1.medtimer.feature.ui.R
 import com.futsch1.medtimer.feature.ui.medicine.LinkedReminderHandling
-import com.futsch1.medtimer.feature.ui.showEnableFullScreenIntentDialog
+import com.futsch1.medtimer.feature.ui.showAlarmAccessDialogIfNeeded
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.LocalDate
 import java.time.LocalDate.EPOCH
@@ -183,7 +183,7 @@ class AdvancedReminderPreferencesRootFragment : AdvancedReminderPreferencesFragm
         findPreference<ListPreference>("notification_importance")?.onPreferenceChangeListener =
             Preference.OnPreferenceChangeListener { _, newValue ->
                 if (newValue == "3") {
-                    showEnableFullScreenIntentDialog(requireContext(), notificationManager)
+                    showAlarmAccessDialogIfNeeded(requireContext(), notificationManager)
                 }
                 true
             }

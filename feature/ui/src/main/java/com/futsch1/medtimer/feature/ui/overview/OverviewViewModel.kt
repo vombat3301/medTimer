@@ -1,6 +1,8 @@
 package com.futsch1.medtimer.feature.ui.overview
 
+import android.app.AlarmManager
 import android.content.Context
+import android.os.Build
 import android.os.PowerManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -268,7 +270,8 @@ class OverviewViewModel @AssistedInject constructor(
         )
         state.warnings.showExactRemindersWarning = showExactRemindersWarning(
             warningsSuppressed = isDebugBuild,
-            exactReminders = preferencesDataSource.preferences.value.exactReminders,
+            exactReminders = preferencesDataSource.preferences.value.exactReminders &&
+                (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || context.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true),
             exactRemindersWarningShown = persistentData.exactRemindersWarningShown,
         )
     }

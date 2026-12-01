@@ -11,7 +11,7 @@ import com.futsch1.medtimer.core.common.helpers.MedicineHelper
 import com.futsch1.medtimer.core.domain.model.Medicine
 import com.futsch1.medtimer.feature.ui.R
 import com.futsch1.medtimer.feature.ui.medicine.dialogs.ColorPickerDialog
-import com.futsch1.medtimer.feature.ui.showEnableFullScreenIntentDialog
+import com.futsch1.medtimer.feature.ui.showAlarmAccessDialogIfNeeded
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -91,7 +91,7 @@ class MedicineSettingsFragment : MedicinePreferences(
         }
 
     fun showEnablePermissionsDialog() {
-        showEnableFullScreenIntentDialog(requireContext(), notificationManager)
+        showAlarmAccessDialogIfNeeded(requireContext(), notificationManager)
     }
 
 }

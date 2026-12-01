@@ -70,8 +70,7 @@ Selecting **OK** dismisses a warning persistently. It does not change the relate
 The exact-reminders warning's **Enable** action turns on the app's **Exact reminders** option and opens Android's
 exact-alarm permission settings if permission is needed.
 
-The exact-reminders warning checks the app option; it does not independently certify Android's exact-alarm permission. A
-dismissed or absent warning does not prove that Android will deliver a reminder. You can always open **Settings →
+The exact-reminders warning checks the app option and Android's exact-alarm access. A dismissed warning stays hidden. You can always open **Settings →
 Notification and reminder settings**, or open this guide from the main **Help** entry after dismissing a warning.
 
 ## 4. If a notification appeared but behaved unexpectedly
