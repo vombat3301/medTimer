@@ -256,7 +256,8 @@
     <string name="notes">Anteckningar</string>
     <string name="automatically_taken">Markera automatiskt som tagen</string>
     <string name="sort">Sortera</string>
-    <string name="high_and_alarm">Hög + Larm</string>
+    <string name="high_and_alarm">Väckarklocka</string>
+    <string name="silence_alarm">Tysta alarmet</string>
     <string name="enable_notification_alarm_dialog">Om du vill kunna visa påminnelser som larm aktiverar du detta för MedTimer i följande meny</string>
     <string name="reminder_status">Aktivt datumintervall</string>
     <string name="reminder_enabled">Påminnelse aktiverad</string>

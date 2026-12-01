@@ -281,7 +281,8 @@
     <string name="notes">ملاحظات</string>
     <string name="automatically_taken">تمييزها تلقائياً على أنها مأخوذة</string>
     <string name="sort">فرز</string>
-    <string name="high_and_alarm">إنذار عالي + إنذار</string>
+    <string name="high_and_alarm">منبّه</string>
+    <string name="silence_alarm">إسكات المنبّه</string>
     <string name="enable_notification_alarm_dialog">من أجل السماح بإظهار التذكيرات كإنذارات قم بتمكين ذلك لـ MedTimer في القائمة التالية</string>
     <string name="reminder_status">نطاق التاريخ النشط</string>
     <string name="reminder_enabled">تفعيل التذكير</string>

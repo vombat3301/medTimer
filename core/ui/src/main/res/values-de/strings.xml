@@ -257,7 +257,8 @@
     <string name="notes">Notizen</string>
     <string name="automatically_taken">Automatisch als eingenommen markieren</string>
     <string name="sort">Sortieren</string>
-    <string name="high_and_alarm">Hoch + Alarm</string>
+    <string name="high_and_alarm">Wecker</string>
+    <string name="silence_alarm">Wecker stummschalten</string>
     <string name="enable_notification_alarm_dialog">Um die Anzeige von Erinnerungen als Alarme zu ermöglichen, aktiviere dies für MedTimer im folgenden Menü</string>
     <string name="reminder_status">Aktiver Datumsbereich</string>
     <string name="reminder_enabled">Erinnerung aktiviert</string>

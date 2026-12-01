@@ -12,9 +12,15 @@ import com.futsch1.medtimer.core.domain.repository.ReminderEventRepository
 import com.futsch1.medtimer.feature.reminders.api.notificationData.ReminderNotificationData
 import com.futsch1.medtimer.feature.reminders.notificationData.ReminderNotification
 import com.futsch1.medtimer.feature.reminders.notificationData.ReminderNotificationFactory
+import com.futsch1.medtimer.feature.reminders.alarm.AlarmPlayback
+import com.futsch1.medtimer.feature.reminders.notificationData.effectiveShowAsAlarm
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import javax.inject.Singleton
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
+@Singleton
 class ReminderNotificationProcessor @Inject constructor(
     @param:ApplicationContext private val context: Context,
     val notifications: Notifications,
@@ -22,12 +28,23 @@ class ReminderNotificationProcessor @Inject constructor(
     val repeatProcessor: RepeatProcessor,
     private val reminderNotificationFactory: ReminderNotificationFactory,
     private val reminderEventRepository: ReminderEventRepository,
-    private val preferencesDataSource: PreferencesDataSource
+    private val preferencesDataSource: PreferencesDataSource,
+    private val alarmPlayback: AlarmPlayback
 ) {
-    suspend fun processReminders(reminderNotificationData: ReminderNotificationData) {
+    private val deliveryMutex = Mutex()
+
+    suspend fun processReminders(data: ReminderNotificationData) = deliveryMutex.withLock {
+        // A scheduler wakeup and a previously dispatched primary broadcast may race.
+        // An existing event can ring again only through an explicit repeat/snooze.
+        val fresh = data.reminderIds.indices.filter { i ->
+            data.reminderEventIds.getOrNull(i) != 0 || reminderEventRepository.fetch(data.reminderIds[i], data.remindInstant.epochSecond) == null
+        }
+        val reminderNotificationData = if (fresh.size == data.reminderIds.size) data else ReminderNotificationData(
+            data.remindInstant, fresh.map { data.reminderIds[it] }, fresh.map { data.reminderEventIds[it] }, data.notificationId
+        )
         // Create reminder events and filter those that are already processed
         val reminderNotification =
-            reminderNotificationFactory.create(reminderNotificationData)?.filterAlreadyProcessed() ?: return
+            reminderNotificationFactory.create(reminderNotificationData)?.filterAlreadyProcessed() ?: return@withLock
 
         val nonTakenReminderNotification = handleAutomaticallyTaken(reminderNotification)
         if (nonTakenReminderNotification.reminderNotificationParts.isEmpty()) {
@@ -63,8 +80,9 @@ class ReminderNotificationProcessor @Inject constructor(
             notificationProcessor.cancelNotification(reminderNotification.reminderNotificationData.notificationId)
         }
 
-        // Show notifications for all reminders
-        showNotification(reminderNotification)
+        val alarmEvents = reminderNotification.reminderNotificationParts.filter { it.effectiveShowAsAlarm() }.map { it.reminderEvent.reminderEventId }
+        val ringing = alarmEvents.isNotEmpty() && alarmPlayback.ring(alarmEvents)
+        showNotification(reminderNotification, ringing)
 
         // Schedule remaining repeats for all reminders
         val remainingRepeats = reminderNotification.reminderNotificationParts[0].reminderEvent.remainingRepeats
@@ -76,11 +94,11 @@ class ReminderNotificationProcessor @Inject constructor(
         }
     }
 
-    private suspend fun showNotification(reminderNotification: ReminderNotification) {
+    private suspend fun showNotification(reminderNotification: ReminderNotification, ringing: Boolean) {
         if (canShowNotifications()) {
             val notificationId =
                 notifications.showNotification(
-                    reminderNotification
+                    reminderNotification, alarmIsRinging = ringing
                 )
 
             for (notificationReminderEvent in reminderNotification.reminderNotificationParts) {

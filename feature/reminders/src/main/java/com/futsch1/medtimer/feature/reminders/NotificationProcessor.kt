@@ -1,5 +1,6 @@
 package com.futsch1.medtimer.feature.reminders
 
+import com.futsch1.medtimer.feature.reminders.alarm.AlarmPlayback
 import android.app.NotificationManager
 import android.util.Log
 import com.futsch1.medtimer.core.common.LogTags
@@ -39,7 +40,8 @@ class NotificationProcessor @Inject constructor(
     private val reminderEventRepository: ReminderEventRepository,
     private val preferencesDataSource: PreferencesDataSource,
     private val persistentDataDataSource: PersistentDataDataSource,
-    private val timeAccess: TimeAccess
+    private val timeAccess: TimeAccess,
+    private val alarmPlayback: AlarmPlayback
 ) {
     suspend fun processReminderEventsInNotification(reminderEventIds: List<Int>, status: ReminderEvent.ReminderStatus) {
         Log.d(LogTags.REMINDER, "Process reminder events in notification $reminderEventIds")
@@ -120,6 +122,7 @@ class NotificationProcessor @Inject constructor(
     }
 
     suspend fun setReminderEventStatus(status: ReminderEvent.ReminderStatus, reminderEvents: List<ReminderEvent>) {
+        alarmPlayback.resolve(reminderEvents.map { it.reminderEventId })
         val processedTime = timeAccess.now()
 
         val reminderEvents = reminderEvents.map { reminderEvent ->

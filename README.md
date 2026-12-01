@@ -8,6 +8,15 @@
 
 # MedTimer for Android
 
+**MedTimer Alarm** — форк із режимом «Будильник» для запланованих доз. Назва пакета
+`com.futsch1.medtimer.alarmclock` дозволяє встановити його поруч з оригіналом.
+Для перенесення розкладу створіть резервну копію в меню оригінального MedTimer і
+відновіть її у MedTimer Alarm. Збірка APK для Android 9 і новіших використовує
+JDK 21, Android SDK 37.1 і команду `./gradlew :app:assembleFossRelease`.
+Готовий файл у `app/build/outputs/apk/foss/release/` потребує підпису власника форку.
+Докладніше про режим і керування звуком — у [довідці](docs/help/notification-options.md).
+
+
 ![Feature Graphic](fastlane/metadata/android/en-US/images/featureGraphic.png)
 
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"

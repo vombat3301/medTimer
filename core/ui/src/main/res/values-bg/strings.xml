@@ -251,7 +251,8 @@
     <string name="create_calendar_entry">Добавяне на прогнозната дата на изчерпване в календара</string>
     <string name="notes">Записки</string>
     <string name="automatically_taken">Автоматично отбелязване като взети</string>
-    <string name="high_and_alarm">Висок + Аларма</string>
+    <string name="high_and_alarm">Будилник</string>
+    <string name="silence_alarm">Заглушаване на будилника</string>
     <string name="enable_notification_alarm_dialog">За да разрешите показването на напомняния като аларми, активирайте това за MedTimer в следващото меню</string>
     <string name="reminder_threshold">Праг на напомнянията</string>
     <string name="refill_size">Количество за допълване</string>

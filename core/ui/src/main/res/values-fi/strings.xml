@@ -257,7 +257,8 @@
     <string name="create_calendar_entry">Lisää arvioitu loppumispäivä kalenteriin</string>
     <string name="notes">Muistiinpanot</string>
     <string name="automatically_taken">Merkitse automaattisesti otetuksi</string>
-    <string name="high_and_alarm">Korkea + Hälytys</string>
+    <string name="high_and_alarm">Herätyskello</string>
+    <string name="silence_alarm">Hiljennä hälytys</string>
     <string name="enable_notification_alarm_dialog">Salliaksesi muistutusten näyttämisen hälytyksinä, ota tämä asetus käyttöön MedTimerille seuraavassa valikossa</string>
     <string name="reminder_status">Aktiivinen päivämääräväli</string>
     <string name="reminder_enabled">Muistutus käytössä</string>

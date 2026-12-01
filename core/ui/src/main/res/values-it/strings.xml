@@ -263,7 +263,8 @@
     <string name="notes">Note</string>
     <string name="automatically_taken">Contrassegna automaticamente come preso</string>
     <string name="sort">Ordinamento</string>
-    <string name="high_and_alarm">Alta + Allarme</string>
+    <string name="high_and_alarm">Sveglia</string>
+    <string name="silence_alarm">Silenzia sveglia</string>
     <string name="enable_notification_alarm_dialog">Per consentire la visualizzazione dei promemoria come allarmi, attiva questa opzione per MedTimer nel seguente menu</string>
     <string name="reminder_status">Intervallo di date attivo</string>
     <string name="reminder_enabled">Promemoria abilitato</string>

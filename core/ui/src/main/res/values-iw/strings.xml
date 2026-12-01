@@ -265,7 +265,8 @@
     <string name="create_calendar_entry">הוספת תאריך ההתרוקנות המשוער ליומן</string>
     <string name="notes">פתקים</string>
     <string name="automatically_taken">סמן בתור נלקח באופן אוטומטי</string>
-    <string name="high_and_alarm">חשיבות גבוהה + שעון מעורר</string>
+    <string name="high_and_alarm">שעון מעורר</string>
+    <string name="silence_alarm">השתקת השעון המעורר</string>
     <string name="enable_notification_alarm_dialog">בכדי לאפשר להראות תזכורות בתור שעונים מעוררים הפעילו את זה למדטיימר בתפריט הבא</string>
     <string name="reminder_status">טווח תאריכים פעיל</string>
     <string name="reminder_enabled">תזכורת פעילה</string>

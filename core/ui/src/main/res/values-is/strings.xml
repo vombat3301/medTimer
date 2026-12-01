@@ -240,4 +240,6 @@
     <string name="pk_unit_conflict">%1$s er ekki sýnt vegna þess að skammtar þess nota mismunandi einingar: %2$s. Breyttu magninu þannig að allir noti sömu einingu.</string>
     <string name="pk_no_unit">engin eining</string>
     <string name="custom_range">Sérsnið</string>
+    <string name="high_and_alarm">Vekjaraklukka</string>
+    <string name="silence_alarm">Þagga niður í vekjara</string>
 </resources>

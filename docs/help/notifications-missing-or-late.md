@@ -51,7 +51,7 @@ when needed; enabling it does not guarantee sound in every device state.
 
 In **Settings → Notification and reminder settings**:
 
-- **Exact reminders** is available on Android 12 and later. If exact alarms are not allowed, MedTimer uses inexact
+- **Exact reminders** is enabled by default for ordinary notifications in this edition. Alarm-clock doses use exact access independently of this switch. If exact alarms are not allowed, MedTimer uses inexact
   alarms, so a reminder may appear later than its scheduled time (from a few seconds to several minutes). Exact alarms
   do not guarantee delivery or sound.
 - **Ignore battery optimization** opens an Android request to exempt MedTimer from battery optimization. This entry is
@@ -83,8 +83,9 @@ notification permission:
 - **Snooze settings → Snooze duration** controls how long a snoozed reminder is delayed.
 - **Action when dismissing notification** controls the action taken when a notification is dismissed. **Reminders cannot
   be skipped** can restrict dismissal actions globally or for an individual medicine.
-- **High + Alarm** uses alarm presentation. On Android 14 and later, full-screen alarm access is separate from
-  exact-alarm scheduling permission. Review **Alarm settings** for ringtone and silent-mode sound or vibration options.
+- **Alarm clock** uses the phone's alarm volume and plays the ringtone even if Android keeps the full-screen controls closed.
+  Check **Alarm settings**, the alarm volume, and whether Do Not Disturb allows alarms. After reboot, unlock the phone once so MedTimer can read the schedule.
+  After **Force stop** in Android settings, open MedTimer again to register reminders.
 
 These options behave separately from notification permission and scheduling. If the schedule is correct and Android
 settings appear correct but notifications are still missing or late, MedTimer cannot confirm the cause or guarantee

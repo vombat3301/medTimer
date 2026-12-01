@@ -257,7 +257,8 @@
     <string name="notes">Σημειώσεις</string>
     <string name="automatically_taken">Αυτόματη σήμανση ως ληφθείσα</string>
     <string name="sort">Ταξινόμηση</string>
-    <string name="high_and_alarm">Κατεπείγουσα</string>
+    <string name="high_and_alarm">Ξυπνητήρι</string>
+    <string name="silence_alarm">Σίγαση αφύπνισης</string>
     <string name="enable_notification_alarm_dialog">Για να επιτρέψετε την εμφάνιση υπενθυμίσεων ως συναγερμών, ενεργοποιήστε το για το MedTimer στο ακόλουθο μενού</string>
     <string name="reminder_status">Ενεργό εύρος ημερομηνιών</string>
     <string name="reminder_enabled">Υπενθύμιση ενεργοποιημένη</string>

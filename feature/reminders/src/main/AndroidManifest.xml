@@ -7,11 +7,19 @@
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
     <application android:supportsRtl="true">
         <service
             android:name=".ReminderSchedulerService"
             android:enabled="true"
             android:exported="false" />
+
+        <service
+            android:name=".alarm.AlarmPlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <activity
             android:name=".alarm.ReminderAlarmActivity"

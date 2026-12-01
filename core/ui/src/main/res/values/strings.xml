@@ -293,7 +293,8 @@
     <string name="create_calendar_entry">Add estimated run-out date to calendar</string>
     <string name="notes">Notes</string>
     <string name="automatically_taken">Automatically mark as taken</string>
-    <string name="high_and_alarm">High + Alarm</string>
+    <string name="high_and_alarm">Alarm clock</string>
+    <string name="silence_alarm">Silence alarm</string>
     <string name="same_as_medicine">Same as medicine</string>
     <string name="enable_notification_alarm_dialog">In order to allow showing reminders as alarms enable this for MedTimer in the following menu</string>
     <string name="reminder_status">Active date range</string>

@@ -1,5 +1,6 @@
 package com.futsch1.medtimer.feature.reminders
 
+import com.futsch1.medtimer.feature.reminders.alarm.AlarmPlayback
 import android.util.Log
 import com.futsch1.medtimer.core.common.LogTags
 import com.futsch1.medtimer.core.datastore.PersistentDataDataSource
@@ -22,7 +23,8 @@ open class SnoozeProcessor @Inject constructor(
     private val alarmProcessor: AlarmProcessor,
     private val notificationProcessor: NotificationProcessor,
     private val persistentDataDataSource: PersistentDataDataSource,
-    private val geofenceRegistrar: GeofenceRegistrar
+    private val geofenceRegistrar: GeofenceRegistrar,
+    private val alarmPlayback: AlarmPlayback
 ) {
 
     suspend fun processSnooze(reminderNotificationData: ReminderNotificationData, snoozeTime: Duration) {
@@ -31,6 +33,7 @@ open class SnoozeProcessor @Inject constructor(
 
         alarmProcessor.setSecondaryAlarm(reminderNotificationData)
 
+        alarmPlayback.resolve(reminderNotificationData.reminderEventIds)
         notificationProcessor.cancelNotification(reminderNotificationData.notificationId)
     }
 
@@ -40,6 +43,7 @@ open class SnoozeProcessor @Inject constructor(
         alarmProcessor.cancelPendingReminderNotifications(reminderNotificationData)
         persistentDataDataSource.addPendingLocationSnooze(reminderNotificationData.toPendingSnooze())
         geofenceRegistrar.registerHomeGeofence()
+        alarmPlayback.resolve(reminderNotificationData.reminderEventIds)
         notificationProcessor.cancelNotification(reminderNotificationData.notificationId)
     }
 }

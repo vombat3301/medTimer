@@ -269,7 +269,8 @@
     <string name="create_calendar_entry">Přidat odhadované datum vyčerpání do kalendáře</string>
     <string name="notes">Poznámky</string>
     <string name="automatically_taken">Automaticky označit jako užité</string>
-    <string name="high_and_alarm">Vysoká + Alarm</string>
+    <string name="high_and_alarm">Budík</string>
+    <string name="silence_alarm">Ztišit budík</string>
     <string name="enable_notification_alarm_dialog">Pro aktivaci zobrazení připomínek jako alarmy to povolte pro aplikaci MedTimer v následujícím menu</string>
     <string name="reminder_status">Aktivní rozsah dat</string>
     <string name="reminder_enabled">Připomenutí povoleno</string>

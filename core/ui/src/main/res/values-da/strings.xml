@@ -257,7 +257,8 @@
     <string name="create_calendar_entry">Føj den estimerede dato for opbrug til kalenderen</string>
     <string name="notes">Noter</string>
     <string name="automatically_taken">Markér automatisk som taget</string>
-    <string name="high_and_alarm">Høj + Alarm</string>
+    <string name="high_and_alarm">Vækkeur</string>
+    <string name="silence_alarm">Slå alarmlyden fra</string>
     <string name="enable_notification_alarm_dialog">For at vise påmindelser som alarmer skal du aktivere det for MedTimer i følgende menu</string>
     <string name="reminder_status">Aktivt datointerval</string>
     <string name="reminder_enabled">Påmindelse aktiveret</string>

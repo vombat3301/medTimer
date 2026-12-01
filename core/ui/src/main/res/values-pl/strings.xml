@@ -269,7 +269,8 @@
     <string name="notes">Notatki</string>
     <string name="automatically_taken">Automatycznie oznacz jako pobrane</string>
     <string name="sort">Sortuj</string>
-    <string name="high_and_alarm">Wysoki + Alarm</string>
+    <string name="high_and_alarm">Budzik</string>
+    <string name="silence_alarm">Wycisz budzik</string>
     <string name="enable_notification_alarm_dialog">Aby umożliwić wyświetlanie przypomnień jako alarmów, włącz tę opcję dla MedTimer w następującym menu</string>
     <string name="reminder_status">Aktywny zakres dat</string>
     <string name="reminder_enabled">Przypomnienie włączone</string>

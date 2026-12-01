@@ -257,7 +257,8 @@
     <string name="create_calendar_entry">Becsült kifogyási dátum hozzáadása a naptárhoz</string>
     <string name="notes">Megjegyzések</string>
     <string name="automatically_taken">Automatikusan jelölje bevettként</string>
-    <string name="high_and_alarm">Magas + Riasztás</string>
+    <string name="high_and_alarm">Ébresztőóra</string>
+    <string name="silence_alarm">Ébresztő némítása</string>
     <string name="enable_notification_alarm_dialog">Ahhoz, hogy az emlékeztetők riasztásként jelenjenek meg, engedélyezd ezt a MedTimer számára a következő menüben</string>
     <string name="reminder_status">Aktív dátumtartomány</string>
     <string name="reminder_enabled">Emlékeztető engedélyezve</string>

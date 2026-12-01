@@ -23,11 +23,17 @@ a specific location. Use this to be reminded again when you return home and have
 reminder is repeated, the notification will appear again after the delay, ringing the sound again. Use this if you want
 to be reminded continuously.
 
-## Use alarm presentation
+## Ring at dose time
 
-A medicine can use **High + Alarm** priority. Android may require MedTimer to have access to show full-screen alarms.
-The app's **Alarm settings** also include ringtone and silent-mode behavior. Review Android's own access and
-notification settings on your device; selecting alarm priority alone does not guarantee full-screen presentation or
-delivery.
+Choose **Alarm clock** under the medicine's **Notification priority**, or set it for one reminder under **Notification importance**.
+An existing **High + Alarm** selection uses this mode. With exact-alarm access, Android registers the time as a system alarm clock.
+On Android 12 and 12L, allow **Alarms & reminders** in Android settings. Android 13 and later grant exact-alarm access to this edition at installation.
+
+At dose time, MedTimer plays the ringtone on the alarm volume stream, including when Android keeps the full-screen display closed.
+Adjust the alarm volume on the phone and the ringtone or silent-mode options in **Alarm settings**. Allow notifications for dose actions.
+On Android 14 and later, full-screen alarm access lets Android open the dose controls on the lock screen.
+
+Taking, skipping, or snoozing a dose stops its sound. **Silence alarm** stops all current sounds and leaves the doses pending.
+Sound stops after five minutes per alert. Snoozes and configured repeats can ring again.
 
 [Notifications missing or late](notifications-missing-or-late.md) · [More tasks](more-tasks.md) · [Help contents](index.md)

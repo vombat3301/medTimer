@@ -257,7 +257,8 @@
     <string name="notes">Notlar</string>
     <string name="automatically_taken">Otomatik olarak alındı olarak işaretle</string>
     <string name="sort">Sırala</string>
-    <string name="high_and_alarm">Yüksek + Alarm</string>
+    <string name="high_and_alarm">Çalar saat</string>
+    <string name="silence_alarm">Alarmı sessize al</string>
     <string name="enable_notification_alarm_dialog">Hatırlatıcıların alarm olarak gösterilmesine izin vermek için aşağıdaki menüden MedTimer için bunu etkinleştirin</string>
     <string name="reminder_status">Aktif tarih aralığı</string>
     <string name="reminder_enabled">Hatırlatıcı etkin</string>

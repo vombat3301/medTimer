@@ -335,7 +335,8 @@
     <string name="enable_dnd_dialog">Teavituste heli alati esitamise lubamiseks luba MedTimerile juurdepääs režiimile „Mitte segada“ järgnevas menüüs</string>
     <string name="invalid_amount">Kogus peab sisaldama arvu, et lubada selle meeldetuletuse ravimivaru jälgimine.</string>
     <string name="sticky_on_lockscreen_summary">Meeldetuletusi ei saa lukustuskuvalt sulgeda, ainult teavituste paneelist\nMärkus: mõned nutikellad ei kuva teavitusi, kui see on lubatud</string>
-    <string name="high_and_alarm">Kõrge + alarm</string>
+    <string name="high_and_alarm">Äratuskell</string>
+    <string name="silence_alarm">Vaigista äratus</string>
     <string name="reminder_enabled_summary">Keela, et peatada kõik selle meeldetuletuse teavitused</string>
     <string name="add_linked_reminder_summary">Loob järelmeeldetuletuse, mis planeeritakse teatud aja pärast selle meeldetuletuse käivitumist.</string>
     <string name="cyclic_reminder_summary">Määrab korduva aktiivsete ja peatatud päevade mustri, alustades antud kuupäevast. Meeldetuletus käivitab teavituse ainult aktiivsetel päevadel. Kasuta seda näiteks rasestumisvastaste pillide jaoks.</string>

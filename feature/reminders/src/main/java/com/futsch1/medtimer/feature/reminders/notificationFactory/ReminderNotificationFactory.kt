@@ -72,7 +72,7 @@ abstract class ReminderNotificationFactory(
     private fun addFullScreenIntent() {
         val pendingIntent = PendingIntent.getActivity(
             context,
-            0,
+            notificationId,
             ReminderAlarmActivity.getIntent(
                 context, reminderNotification.reminderNotificationData
             ),
@@ -81,6 +81,7 @@ abstract class ReminderNotificationFactory(
 
         builder.setCategory(android.app.Notification.CATEGORY_ALARM)
         builder.setPriority(NotificationCompat.PRIORITY_HIGH)
+        builder.setContentIntent(pendingIntent)
         builder.setFullScreenIntent(pendingIntent, true)
     }
 

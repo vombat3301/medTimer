@@ -2,14 +2,12 @@ package com.futsch1.medtimer.feature.reminders.alarm
 
 import android.app.PendingIntent
 import android.os.Bundle
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.futsch1.medtimer.core.common.LogTags.ALARM
 import com.futsch1.medtimer.core.datastore.PreferencesDataSource
 import com.futsch1.medtimer.core.ui.TimeFormatter
 import com.futsch1.medtimer.feature.reminders.R
@@ -27,8 +25,7 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class AlarmFragment(
-    private val ioCoroutineDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val mainDispatcher: CoroutineDispatcher = Dispatchers.Main
+    private val ioCoroutineDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : Fragment() {
     lateinit var reminderNotificationData: ReminderNotificationData
 
@@ -59,37 +56,24 @@ class AlarmFragment(
     ): View? {
         val view = inflater.inflate(R.layout.fragment_alarm, container, false)
 
-        lifecycleScope.launch {
-            withContext(ioCoroutineDispatcher) {
-                val reminderNotification = reminderNotificationFactory.create(
-                    reminderNotificationData
-                )!!
-                Log.d(ALARM, "Creating fragment for raised notification $reminderNotification")
-
-                val notificationStrings = NotificationStringBuilder(
-                    requireContext(),
-                    preferencesDataSource,
-                    timeFormatter,
-                    reminderNotification,
-                    false
-                )
-                val intents = notificationIntentBuilderFactory.create(reminderNotification)
-
-                withContext(mainDispatcher) {
-                    setupTexts(
-                        view,
-                        notificationStrings,
-                        reminderNotification.reminderNotificationParts.any { it.medicine.isOutOfStock() })
-                    setupButtons(
-                        view,
-                        intents
-                    )
-                }
-            }
-        }
-
-
         return view
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val context = requireContext()
+        viewLifecycleOwner.lifecycleScope.launch {
+            val reminderNotification = withContext(ioCoroutineDispatcher) {
+                reminderNotificationFactory.create(reminderNotificationData)?.filterAlreadyProcessed()
+            }
+            if (reminderNotification == null || reminderNotification.reminderNotificationParts.isEmpty()) {
+                requireActivity().finishAndRemoveTask()
+                return@launch
+            }
+            val strings = NotificationStringBuilder(context, preferencesDataSource, timeFormatter, reminderNotification, false)
+            setupTexts(view, strings, reminderNotification.reminderNotificationParts.any { it.medicine.isOutOfStock() })
+            setupButtons(view, notificationIntentBuilderFactory.create(reminderNotification))
+        }
     }
 
     private fun setupTexts(
@@ -143,12 +127,6 @@ class AlarmFragment(
 
     private fun closeWithIntent(pendingIntent: PendingIntent) {
         pendingIntent.send()
-        requireActivity().supportFragmentManager.beginTransaction().remove(this).commit()
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        Log.d(ALARM, "Closing activity")
         requireActivity().finishAndRemoveTask()
     }
 }

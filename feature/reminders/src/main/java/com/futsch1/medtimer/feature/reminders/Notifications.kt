@@ -24,7 +24,7 @@ class Notifications @Inject constructor(
     private val preferencesDataSource: PreferencesDataSource,
     private val persistentDataDataSource: PersistentDataDataSource
 ) {
-    fun showNotification(reminderNotification: ReminderNotification, notificationId: Int = -1): Int {
+    fun showNotification(reminderNotification: ReminderNotification, notificationId: Int = -1, alarmIsRinging: Boolean = false): Int {
         var notificationId = notificationId
         if (notificationId == -1) {
             notificationId = this.nextNotificationId
@@ -38,6 +38,9 @@ class Notifications @Inject constructor(
             else -> simpleReminderNotificationFactory.create(reminderNotification)
         }
 
+        // The foreground service owns the alarm sound. Keep the high-priority dose controls
+        // and full-screen intent without playing the ordinary notification chime first.
+        if (alarmIsRinging) factory.builder.setSilent(true)
         notify(notificationId, factory.create())
         Log.d(LogTags.REMINDER, String.format("Show notification nID %d: %s", notificationId, reminderNotification))
 
