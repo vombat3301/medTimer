@@ -18,7 +18,10 @@ fun ReminderNotificationPart.effectiveImportance(): Medicine.NotificationImporta
     }
 
 fun ReminderNotificationPart.effectiveShowAsAlarm(): Boolean =
-    when (reminder.notificationImportance) {
+    reminder.ringsAsAlarm(medicine)
+
+fun Reminder.ringsAsAlarm(medicine: Medicine): Boolean =
+    !automaticallyTaken && !isOutOfStockOrExpirationReminder && when (notificationImportance) {
         Reminder.NotificationImportance.SAME_AS_MEDICINE -> medicine.showNotificationAsAlarm
         Reminder.NotificationImportance.HIGH_AND_ALARM -> true
         else -> false

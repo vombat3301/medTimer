@@ -110,7 +110,7 @@ class BackupMapperTest {
         assertEquals(540, backup.weekendEndTimeMinutes)  // 9*60
         assertEquals(false, backup.weekendMode)
         assertEquals(emptySet<String>(), backup.weekendDays)
-        assertEquals(false, backup.exactReminders)
+        assertEquals(true, backup.exactReminders)
         assertEquals(false, backup.repeatReminders)
         assertEquals(3, backup.numberOfRepetitions)
         assertEquals(10L, backup.repeatDelayMinutes)

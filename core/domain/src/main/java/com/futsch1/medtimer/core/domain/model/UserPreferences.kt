@@ -66,7 +66,7 @@ data class UserPreferences(
                 weekendEndTime = LocalTime.of(9, 0),
                 weekendMode = false,
                 weekendDays = emptySet(),
-                exactReminders = false,
+                exactReminders = true,
                 repeatReminders = false,
                 numberOfRepetitions = 3,
                 repeatDelay = 10.toDuration(DurationUnit.MINUTES),

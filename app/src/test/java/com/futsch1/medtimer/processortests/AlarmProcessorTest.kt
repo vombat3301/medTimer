@@ -36,7 +36,9 @@ class AlarmProcessorTest {
                 reminderContext.contextMock,
                 reminderContext.alarmManagerMock,
                 timeAccess,
-                reminderContext.preferencesDataSourceMock
+                reminderContext.preferencesDataSourceMock,
+                reminderContext.repositoryFakes.reminderRepositoryMock,
+                reminderContext.repositoryFakes.medicineRepositoryMock
             ).setSecondaryAlarm(
                 processedNotificationData
             )
@@ -50,7 +52,21 @@ class AlarmProcessorTest {
     }
 
     @Test
-    fun recordsRequestedSecondaryAlarmBeforeTestDelay() {
+    fun snoozedAlarmUsesSystemClockWithOrdinaryExactRemindersDisabled() = runBlocking {
+        val fixture = TestReminderContext()
+        fixture.userPreferences = UserPreferences.default().copy(exactReminders = false)
+        val data = fillWithTwoReminders(fixture)
+        fixture.repositoryFakes.medicines.first().showNotificationAsAlarm = true
+        data.remindInstant = Instant.ofEpochSecond(600)
+        AlarmProcessor(fixture.contextMock, fixture.alarmManagerMock, timeAccess, fixture.preferencesDataSourceMock,
+            fixture.repositoryFakes.reminderRepositoryMock, fixture.repositoryFakes.medicineRepositoryMock).setSecondaryAlarm(data)
+        val info = org.mockito.ArgumentCaptor.forClass(android.app.AlarmManager.AlarmClockInfo::class.java)
+        verify(fixture.alarmManagerMock).setAlarmClock(info.capture(), any())
+        assertEquals(600_000L, info.value.triggerTime)
+    }
+
+    @Test
+    fun recordsRequestedSecondaryAlarmBeforeTestDelay() = runBlocking {
         val reminderContext = TestReminderContext()
         val processedNotificationData = fillWithTwoReminders(reminderContext)
         val requested = Instant.ofEpochSecond(600)
@@ -63,7 +79,9 @@ class AlarmProcessorTest {
                 reminderContext.contextMock,
                 reminderContext.alarmManagerMock,
                 timeAccess,
-                reminderContext.preferencesDataSourceMock
+                reminderContext.preferencesDataSourceMock,
+                reminderContext.repositoryFakes.reminderRepositoryMock,
+                reminderContext.repositoryFakes.medicineRepositoryMock
             ).setSecondaryAlarm(processedNotificationData)
         } finally {
             AlarmProcessor.delay = -1

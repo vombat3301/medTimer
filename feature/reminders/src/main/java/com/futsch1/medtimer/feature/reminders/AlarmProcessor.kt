@@ -14,6 +14,9 @@ import com.futsch1.medtimer.feature.reminders.api.notificationData.ReminderNotif
 import com.futsch1.medtimer.feature.reminders.notificationData.toPendingIntent
 import com.futsch1.medtimer.feature.reminders.api.notificationData.writeTo
 import com.futsch1.medtimer.feature.reminders.widgets.WidgetUpdateReceiver
+import com.futsch1.medtimer.core.domain.repository.MedicineRepository
+import com.futsch1.medtimer.core.domain.repository.ReminderRepository
+import com.futsch1.medtimer.feature.reminders.notificationData.ringsAsAlarm
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.Instant
 import javax.inject.Inject
@@ -23,15 +26,17 @@ class AlarmProcessor @Inject constructor(
     private val context: Context,
     private val alarmManager: AlarmManager,
     private val timeAccess: TimeAccess,
-    preferencesDataSource: PreferencesDataSource
+    private val preferencesDataSource: PreferencesDataSource,
+    private val reminders: ReminderRepository,
+    private val medicines: MedicineRepository
 ) {
-    private val exactReminders: Boolean = preferencesDataSource.preferences.value.exactReminders
 
     // Slot 0 — owns the next-scheduled-reminder alarm.
     // AlarmManager.set with same PendingIntent atomically replaces, so no explicit cancel.
     suspend fun setNextReminderAlarm(
         scheduledReminderNotificationData: ReminderNotificationData,
-        reminderNotificationProcessor: ReminderNotificationProcessor
+        reminderNotificationProcessor: ReminderNotificationProcessor,
+        alarmClock: Boolean
     ): Boolean {
         scheduledReminderNotificationData.remindInstant = adjustTimestamp(timeAccess, scheduledReminderNotificationData.remindInstant)
 
@@ -44,7 +49,7 @@ class AlarmProcessor @Inject constructor(
             return false
         }
 
-        scheduleAlarm(scheduledReminderNotificationData.remindInstant, scheduledReminderNotificationData.toPendingIntent(context))
+        scheduleAlarm(scheduledReminderNotificationData.remindInstant, scheduledReminderNotificationData.toPendingIntent(context), alarmClock)
 
         Log.i(
             LogTags.REMINDER,
@@ -57,7 +62,7 @@ class AlarmProcessor @Inject constructor(
     }
 
     // Per-event slots — snooze/repeat/show/location-snooze. Leaves slot 0 untouched.
-    fun setSecondaryAlarm(reminderNotificationData: ReminderNotificationData): Boolean {
+    suspend fun setSecondaryAlarm(reminderNotificationData: ReminderNotificationData): Boolean {
         lastSecondaryAlarmForTests = reminderNotificationData.remindInstant
         reminderNotificationData.remindInstant = adjustTimestamp(timeAccess, reminderNotificationData.remindInstant)
 
@@ -78,7 +83,11 @@ class AlarmProcessor @Inject constructor(
             return false
         }
 
-        scheduleAlarm(reminderNotificationData.remindInstant, reminderNotificationData.toPendingIntent(context))
+        val alarmClock = reminderNotificationData.reminderIds.any { id ->
+            val reminder = reminders.fetch(id) ?: return@any false
+            medicines.fetch(reminder.medicineRelId)?.let { reminder.ringsAsAlarm(it) } == true
+        }
+        scheduleAlarm(reminderNotificationData.remindInstant, reminderNotificationData.toPendingIntent(context), alarmClock)
 
         Log.i(
             LogTags.REMINDER,
@@ -90,12 +99,28 @@ class AlarmProcessor @Inject constructor(
         return true
     }
 
-    private fun scheduleAlarm(instant: Instant, pendingIntent: PendingIntent) {
-        if (canScheduleExactAlarms()) {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, instant.toEpochMilli(), pendingIntent)
-        } else {
-            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, instant.toEpochMilli(), pendingIntent)
+    // A delayed ordinary reminder must not hold up the next alarm-clock dose. This second
+    // slot wakes the scheduler to reconcile due events under its usual scheduling lock.
+    fun setNextAlarmClockWakeup(instant: Instant?) {
+        val intent = PendingIntent.getBroadcast(context, 0, getRequestScheduleIntent(context), PendingIntent.FLAG_IMMUTABLE)
+        if (instant == null) alarmManager.cancel(intent) else scheduleAlarm(instant, intent, alarmClock = true)
+    }
+
+    private fun scheduleAlarm(instant: Instant, pendingIntent: PendingIntent, alarmClock: Boolean) {
+        val at = instant.toEpochMilli()
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()) {
+            if (alarmClock) {
+                val open = Intent(Intent.ACTION_MAIN).setClassName(context, "com.futsch1.medtimer.MainActivity")
+                val show = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE)
+                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pendingIntent)
+                return
+            }
+            if (preferencesDataSource.preferences.value.exactReminders) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntent)
+                return
+            }
         }
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntent)
     }
 
     fun cancelNextReminder() {
@@ -118,14 +143,6 @@ class AlarmProcessor @Inject constructor(
     fun cancelPendingReminderNotifications(reminderNotificationData: ReminderNotificationData) {
         for (id in reminderNotificationData.reminderEventIds) {
             cancelPendingReminderNotifications(id)
-        }
-    }
-
-    private fun canScheduleExactAlarms(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            exactReminders && alarmManager.canScheduleExactAlarms()
-        } else {
-            exactReminders
         }
     }
 

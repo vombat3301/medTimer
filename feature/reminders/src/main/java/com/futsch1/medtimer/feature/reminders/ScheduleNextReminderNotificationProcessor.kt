@@ -8,6 +8,7 @@ import com.futsch1.medtimer.core.domain.repository.MedicineRepository
 import com.futsch1.medtimer.core.domain.repository.ReminderEventRepository
 import com.futsch1.medtimer.feature.reminders.api.notificationData.ReminderNotificationData
 import com.futsch1.medtimer.feature.reminders.api.scheduling.ReminderScheduler
+import com.futsch1.medtimer.feature.reminders.notificationData.ringsAsAlarm
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
@@ -46,6 +47,7 @@ class ScheduleNextReminderNotificationProcessor @Inject constructor(
                 if (scheduledReminders.isEmpty()) {
                     Log.d(LogTags.REMINDER, "No reminders scheduled")
                     alarmProcessor.cancelNextReminder()
+                    alarmProcessor.setNextAlarmClockWakeup(null)
                     return
                 }
 
@@ -54,7 +56,13 @@ class ScheduleNextReminderNotificationProcessor @Inject constructor(
                     else listOf(scheduledReminders[0])
                 )
 
-                futureReminderScheduled = alarmProcessor.setNextReminderAlarm(data, reminderNotificationProcessor)
+                val nextClock = scheduledReminders.firstOrNull { it.reminder.ringsAsAlarm(it.medicine) }
+                val clockInBatch = nextClock != null &&
+                    (nextClock.reminder.id in data.reminderIds || nextClock.timestamp == data.remindInstant)
+                futureReminderScheduled = alarmProcessor.setNextReminderAlarm(data, reminderNotificationProcessor, clockInBatch)
+                if (futureReminderScheduled) {
+                    alarmProcessor.setNextAlarmClockWakeup(nextClock?.timestamp?.takeUnless { clockInBatch })
+                }
             }
         }
     }
