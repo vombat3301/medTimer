@@ -10,7 +10,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.verifyNoInteractions
+import org.mockito.kotlin.whenever
+import org.mockito.Mockito.verifyNoInteractions
 import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
@@ -58,6 +59,15 @@ class AlarmProcessorTest {
     }
 
     @Test
+    fun ordinaryRemindersCanStillOptOutOfExactTiming() = runBlocking {
+        val fixture = TestReminderContext()
+        fixture.userPreferences = UserPreferences.default().copy(exactReminders = false)
+        val data = fillWithOneReminder(fixture).apply { remindInstant = Instant.ofEpochSecond(30) }
+        alarmProcessor(fixture).setNextReminderAlarm(data, mock(), alarmClock = false)
+        verify(fixture.alarmManagerMock).setAndAllowWhileIdle(anyInt(), org.mockito.ArgumentMatchers.eq(30_000L), any())
+    }
+
+    @Test
     fun snoozedAlarmUsesSystemClockWithOrdinaryExactRemindersDisabled() = runBlocking {
         val fixture = TestReminderContext()
         fixture.userPreferences = UserPreferences.default().copy(exactReminders = false)
@@ -84,6 +94,22 @@ class AlarmProcessorTest {
         verify(fixture.alarmManagerMock).setAlarmClock(any(), operation.capture())
         assertTrue(operation.firstValue.isForegroundService)
         verifyNoInteractions(display)
+    }
+
+    @Test
+    fun reschedulingAnUnchangedImminentClockKeepsTheOriginalAndroidDeadline() = runBlocking {
+        val fixture = TestReminderContext()
+        val processor = alarmProcessor(fixture)
+        val data = fillWithOneReminder(fixture).apply { remindInstant = Instant.ofEpochSecond(2) }
+        val display = mock<com.futsch1.medtimer.feature.reminders.ReminderNotificationProcessor>()
+        processor.setNextReminderAlarm(data, display, alarmClock = true)
+        val info = argumentCaptor<AlarmManager.AlarmClockInfo>()
+        verify(fixture.alarmManagerMock).setAlarmClock(info.capture(), any())
+        whenever(fixture.alarmManagerMock.nextAlarmClock).thenReturn(info.firstValue)
+
+        processor.setNextReminderAlarm(data, display, alarmClock = true)
+
+        verify(fixture.alarmManagerMock, times(1)).setAlarmClock(any(), any())
     }
 
     private fun alarmProcessor(fixture: TestReminderContext) = AlarmProcessor(

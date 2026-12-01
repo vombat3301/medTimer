@@ -133,6 +133,6 @@ class RepeatProcessorTest {
 
         assertEquals(-1, reminderContext.repositoryFakes.reminderEvents[0].remainingRepeats)
         assertEquals(-1, reminderContext.repositoryFakes.reminderEvents[1].remainingRepeats)
-        verify(reminderContext.alarmManagerMock, times(1)).setAndAllowWhileIdle(anyInt(), eq(10_000L), any())
+        verify(reminderContext.alarmManagerMock, times(1)).setExactAndAllowWhileIdle(anyInt(), eq(10_000L), any())
     }
 }

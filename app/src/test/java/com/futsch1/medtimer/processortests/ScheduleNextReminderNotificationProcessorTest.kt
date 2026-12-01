@@ -3,6 +3,10 @@ package com.futsch1.medtimer.processortests
 import android.app.AlarmManager
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
+import androidx.test.core.app.ApplicationProvider
+import com.futsch1.medtimer.feature.reminders.alarm.AlarmPlaybackService
+import com.futsch1.medtimer.feature.reminders.getReminderAction
 import com.futsch1.medtimer.core.common.di.TimeAccessModule
 import com.futsch1.medtimer.core.datastore.di.DatastoreModule
 import com.futsch1.medtimer.core.domain.model.ReminderEvent
@@ -130,13 +134,19 @@ class ScheduleNextReminderNotificationProcessorTest {
     lateinit var scheduleNextReminderNotificationProcessor: ScheduleNextReminderNotificationProcessor
 
     @Test
-    fun noReminder() {
+    fun clearingAllRemindersCancelsBothPreviouslyArmedSlots() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val ordinary = PendingIntent.getBroadcast(context, 0, getReminderAction(context), PendingIntent.FLAG_IMMUTABLE)
+        val clock = PendingIntent.getForegroundService(context, -1, AlarmPlaybackService.deliveryIntent(context), PendingIntent.FLAG_IMMUTABLE)
         runBlocking {
             scheduleNextReminderNotificationProcessor.scheduleNextReminder()
         }
 
-        verify(reminderContext.alarmManagerMock, times(1)).cancel(any<PendingIntent>())
+        verify(reminderContext.alarmManagerMock).cancel(ordinary)
+        verify(reminderContext.alarmManagerMock).cancel(clock)
+        verify(reminderContext.alarmManagerMock, never()).setAlarmClock(any(), any())
         verify(reminderContext.alarmManagerMock, never()).setAndAllowWhileIdle(anyInt(), anyLong(), any())
+        verify(reminderContext.alarmManagerMock, never()).setExactAndAllowWhileIdle(anyInt(), anyLong(), any())
     }
 
     @Test(timeout = 5_000)
@@ -179,7 +189,7 @@ class ScheduleNextReminderNotificationProcessorTest {
 
         assertEquals(1, schedulingFetches)
         assertEquals(1, reminderContext.repositoryFakes.reminderEvents.size)
-        verify(reminderContext.alarmManagerMock, times(1)).setAndAllowWhileIdle(
+        verify(reminderContext.alarmManagerMock, times(1)).setExactAndAllowWhileIdle(
             eq(AlarmManager.RTC_WAKEUP),
             eq(expectedNextAlarm.toEpochMilli()),
             any()
@@ -196,6 +206,6 @@ class ScheduleNextReminderNotificationProcessorTest {
             scheduleNextReminderNotificationProcessor.scheduleNextReminder()
         }
 
-        verify(reminderContext.alarmManagerMock, times(1)).setAndAllowWhileIdle(anyInt(), eq(600 * 60 * 1000L), any())
+        verify(reminderContext.alarmManagerMock, times(1)).setExactAndAllowWhileIdle(anyInt(), eq(600 * 60 * 1000L), any())
     }
 }

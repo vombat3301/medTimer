@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import com.futsch1.medtimer.core.common.LogTags
@@ -102,11 +103,20 @@ class AlarmProcessor @Inject constructor(
         val at = data.remindInstant.toEpochMilli()
         val exactAccess = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
         if (alarmClock && exactAccess) {
+            // PendingIntent identity includes the data URI, but ignores extras. Distinguish
+            // a changed batch and a snooze sharing the same wall-clock time as a primary dose.
+            val identity = Uri.Builder().scheme("medtimer").authority("alarm").appendPath(slot.toString())
+                .appendPath(data.reminderIds.joinToString(",")).build()
+            val open = Intent(Intent.ACTION_MAIN, identity).setClassName(context, "com.futsch1.medtimer.MainActivity")
+            val show = PendingIntent.getActivity(context, slot, open, PendingIntent.FLAG_IMMUTABLE)
+            val armed = if (slot == CLOCK_SLOT) alarmManager.nextAlarmClock else null
+            // Replacing an unchanged imminent alarm lets Android's minimum scheduling lead time
+            // push it back by seconds. Preserve the actual alarm registered by the OS.
+            if (armed != null && armed.triggerTime == at && armed.showIntent == show) return
+
             val delivery = AlarmPlaybackService.deliveryIntent(context)
             data.writeTo(delivery)
             val operation = PendingIntent.getForegroundService(context, slot, delivery, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            val open = Intent(Intent.ACTION_MAIN).setClassName(context, "com.futsch1.medtimer.MainActivity")
-            val show = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE)
             cancelBroadcast(slot) // An Android 12 alarm may previously have used the inexact fallback.
             alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), operation)
         } else {

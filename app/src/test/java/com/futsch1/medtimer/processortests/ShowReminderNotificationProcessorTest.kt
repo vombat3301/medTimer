@@ -143,7 +143,7 @@ class ShowReminderNotificationProcessorTest {
         }
 
         // The actually requested reminder
-        verify(reminderContext.alarmManagerMock, times(1)).setAndAllowWhileIdle(anyInt(), eq(10_000L), any())
+        verify(reminderContext.alarmManagerMock, times(1)).setExactAndAllowWhileIdle(anyInt(), eq(10_000L), any())
     }
 
     @Test
@@ -164,7 +164,7 @@ class ShowReminderNotificationProcessorTest {
         // Never raise a new one
         verify(reminderContext.notificationManagerFake.mock, never()).notify(anyInt(), any())
         // No alarm set when notification is already active
-        verify(reminderContext.alarmManagerMock, times(1)).setAndAllowWhileIdle(anyInt(), anyLong(), any())
+        verify(reminderContext.alarmManagerMock, times(1)).setExactAndAllowWhileIdle(anyInt(), anyLong(), any())
     }
 
     @Test
@@ -185,7 +185,7 @@ class ShowReminderNotificationProcessorTest {
         val broadcastIntents = shadowOf(ApplicationProvider.getApplicationContext<Application>()).broadcastIntents
         assertEquals(1, broadcastIntents.size)
         // The actually requested reminder
-        verify(reminderContext.alarmManagerMock, never()).setAndAllowWhileIdle(anyInt(), eq(10_000L), any())
+        verify(reminderContext.alarmManagerMock, never()).setExactAndAllowWhileIdle(anyInt(), eq(10_000L), any())
     }
 
     @Test
@@ -207,6 +207,6 @@ class ShowReminderNotificationProcessorTest {
         // Cancel the notification
         verify(reminderContext.notificationManagerFake.mock, times(1)).cancel(1)
         // The rescheduled reminder
-        verify(reminderContext.alarmManagerMock, times(1)).setAndAllowWhileIdle(anyInt(), eq(10_000L), any())
+        verify(reminderContext.alarmManagerMock, times(1)).setExactAndAllowWhileIdle(anyInt(), eq(10_000L), any())
     }
 }
