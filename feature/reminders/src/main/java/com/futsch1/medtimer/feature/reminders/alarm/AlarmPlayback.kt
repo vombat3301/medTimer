@@ -18,10 +18,14 @@ class AlarmPlayback @Inject constructor(@param:ApplicationContext private val co
     private val deadlines = MutableStateFlow<Map<Int, Long>>(emptyMap())
     val ringing = deadlines.asStateFlow()
 
+    // Set on the main thread while AlarmManager's foreground-service delivery is in flight.
+    @Volatile internal var deliveringClock = false
+
     fun ring(eventIds: List<Int>): Boolean {
         if (eventIds.isEmpty()) return false
         val deadline = SystemClock.elapsedRealtime() + 5 * 60_000L
         deadlines.update { current -> current + eventIds.associateWith { deadline } }
+        if (deliveringClock) return true
         try {
             context.startForegroundService(Intent(context, AlarmPlaybackService::class.java))
         } catch (e: IllegalStateException) {

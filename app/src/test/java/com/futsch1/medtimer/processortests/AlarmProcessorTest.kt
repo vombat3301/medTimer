@@ -1,10 +1,16 @@
 package com.futsch1.medtimer.processortests
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import com.futsch1.medtimer.core.domain.model.UserPreferences
 import com.futsch1.medtimer.feature.reminders.AlarmProcessor
 import com.futsch1.medtimer.core.common.time.TimeAccess
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.verifyNoInteractions
 import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
@@ -58,12 +64,32 @@ class AlarmProcessorTest {
         val data = fillWithTwoReminders(fixture)
         fixture.repositoryFakes.medicines.first().showNotificationAsAlarm = true
         data.remindInstant = Instant.ofEpochSecond(600)
-        AlarmProcessor(fixture.contextMock, fixture.alarmManagerMock, timeAccess, fixture.preferencesDataSourceMock,
-            fixture.repositoryFakes.reminderRepositoryMock, fixture.repositoryFakes.medicineRepositoryMock).setSecondaryAlarm(data)
-        val info = org.mockito.ArgumentCaptor.forClass(android.app.AlarmManager.AlarmClockInfo::class.java)
-        verify(fixture.alarmManagerMock).setAlarmClock(info.capture(), any())
-        assertEquals(600_000L, info.value.triggerTime)
+        val processor = alarmProcessor(fixture)
+        processor.setSecondaryAlarm(data)
+        val info = argumentCaptor<AlarmManager.AlarmClockInfo>()
+        val operation = argumentCaptor<PendingIntent>()
+        verify(fixture.alarmManagerMock).setAlarmClock(info.capture(), operation.capture())
+        assertEquals(600_000L, info.firstValue.triggerTime)
+        assertTrue(operation.firstValue.isForegroundService)
     }
+
+    @Test
+    fun overdueClockIsDeliveredByAndroidEvenWhenAnOrdinaryBroadcastIsCatchingUp() = runBlocking {
+        val fixture = TestReminderContext()
+        val data = fillWithOneReminder(fixture)
+        val display = mock<com.futsch1.medtimer.feature.reminders.ReminderNotificationProcessor>()
+        val processor = alarmProcessor(fixture)
+        assertTrue(processor.setNextReminderAlarm(data, display, alarmClock = true))
+        val operation = argumentCaptor<PendingIntent>()
+        verify(fixture.alarmManagerMock).setAlarmClock(any(), operation.capture())
+        assertTrue(operation.firstValue.isForegroundService)
+        verifyNoInteractions(display)
+    }
+
+    private fun alarmProcessor(fixture: TestReminderContext) = AlarmProcessor(
+        fixture.contextMock, fixture.alarmManagerMock, timeAccess, fixture.preferencesDataSourceMock,
+        fixture.repositoryFakes.reminderRepositoryMock, fixture.repositoryFakes.medicineRepositoryMock
+    )
 
     @Test
     fun recordsRequestedSecondaryAlarmBeforeTestDelay() = runBlocking {

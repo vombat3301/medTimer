@@ -11,6 +11,7 @@ import com.futsch1.medtimer.core.common.time.TimeAccess
 import com.futsch1.medtimer.core.datastore.PreferencesDataSource
 import com.futsch1.medtimer.feature.reminders.ReminderProcessorBroadcastReceiver.Companion.receiverPermission
 import com.futsch1.medtimer.feature.reminders.api.notificationData.ReminderNotificationData
+import com.futsch1.medtimer.feature.reminders.alarm.AlarmPlaybackService
 import com.futsch1.medtimer.feature.reminders.notificationData.toPendingIntent
 import com.futsch1.medtimer.feature.reminders.api.notificationData.writeTo
 import com.futsch1.medtimer.feature.reminders.widgets.WidgetUpdateReceiver
@@ -31,8 +32,6 @@ class AlarmProcessor @Inject constructor(
     private val medicines: MedicineRepository
 ) {
 
-    // Slot 0 — owns the next-scheduled-reminder alarm.
-    // AlarmManager.set with same PendingIntent atomically replaces, so no explicit cancel.
     suspend fun setNextReminderAlarm(
         scheduledReminderNotificationData: ReminderNotificationData,
         reminderNotificationProcessor: ReminderNotificationProcessor,
@@ -40,7 +39,7 @@ class AlarmProcessor @Inject constructor(
     ): Boolean {
         scheduledReminderNotificationData.remindInstant = adjustTimestamp(timeAccess, scheduledReminderNotificationData.remindInstant)
 
-        if (!scheduledReminderNotificationData.remindInstant.isAfter(timeAccess.now())) {
+        if (!alarmClock && !scheduledReminderNotificationData.remindInstant.isAfter(timeAccess.now())) {
             Log.i(
                 LogTags.REMINDER,
                 String.format("Show reminder notification now: %s", scheduledReminderNotificationData)
@@ -49,7 +48,7 @@ class AlarmProcessor @Inject constructor(
             return false
         }
 
-        scheduleAlarm(scheduledReminderNotificationData.remindInstant, scheduledReminderNotificationData.toPendingIntent(context), alarmClock)
+        scheduleAlarm(scheduledReminderNotificationData, if (alarmClock) CLOCK_SLOT else 0, alarmClock)
 
         Log.i(
             LogTags.REMINDER,
@@ -72,7 +71,11 @@ class AlarmProcessor @Inject constructor(
             }
         }
 
-        if (!reminderNotificationData.remindInstant.isAfter(timeAccess.now())) {
+        val alarmClock = reminderNotificationData.reminderIds.any { id ->
+            val reminder = reminders.fetch(id) ?: return@any false
+            medicines.fetch(reminder.medicineRelId)?.let { reminder.ringsAsAlarm(it) } == true
+        }
+        if (!alarmClock && !reminderNotificationData.remindInstant.isAfter(timeAccess.now())) {
             Log.i(
                 LogTags.REMINDER,
                 String.format("Show reminder notification now: %s", reminderNotificationData)
@@ -83,11 +86,7 @@ class AlarmProcessor @Inject constructor(
             return false
         }
 
-        val alarmClock = reminderNotificationData.reminderIds.any { id ->
-            val reminder = reminders.fetch(id) ?: return@any false
-            medicines.fetch(reminder.medicineRelId)?.let { reminder.ringsAsAlarm(it) } == true
-        }
-        scheduleAlarm(reminderNotificationData.remindInstant, reminderNotificationData.toPendingIntent(context), alarmClock)
+        scheduleAlarm(reminderNotificationData, reminderNotificationData.reminderEventIds.first(), alarmClock)
 
         Log.i(
             LogTags.REMINDER,
@@ -99,45 +98,40 @@ class AlarmProcessor @Inject constructor(
         return true
     }
 
-    // A delayed ordinary reminder must not hold up the next alarm-clock dose. This second
-    // slot wakes the scheduler to reconcile due events under its usual scheduling lock.
-    fun setNextAlarmClockWakeup(instant: Instant?) {
-        val intent = PendingIntent.getBroadcast(context, 0, getRequestScheduleIntent(context), PendingIntent.FLAG_IMMUTABLE)
-        if (instant == null) alarmManager.cancel(intent) else scheduleAlarm(instant, intent, alarmClock = true)
-    }
-
-    private fun scheduleAlarm(instant: Instant, pendingIntent: PendingIntent, alarmClock: Boolean) {
-        val at = instant.toEpochMilli()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()) {
-            if (alarmClock) {
-                val open = Intent(Intent.ACTION_MAIN).setClassName(context, "com.futsch1.medtimer.MainActivity")
-                val show = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE)
-                alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), pendingIntent)
-                return
-            }
-            if (preferencesDataSource.preferences.value.exactReminders) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntent)
-                return
+    private fun scheduleAlarm(data: ReminderNotificationData, slot: Int, alarmClock: Boolean) {
+        val at = data.remindInstant.toEpochMilli()
+        val exactAccess = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarmManager.canScheduleExactAlarms()
+        if (alarmClock && exactAccess) {
+            val delivery = AlarmPlaybackService.deliveryIntent(context)
+            data.writeTo(delivery)
+            val operation = PendingIntent.getForegroundService(context, slot, delivery, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+            val open = Intent(Intent.ACTION_MAIN).setClassName(context, "com.futsch1.medtimer.MainActivity")
+            val show = PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE)
+            cancelBroadcast(slot) // An Android 12 alarm may previously have used the inexact fallback.
+            alarmManager.setAlarmClock(AlarmManager.AlarmClockInfo(at, show), operation)
+        } else {
+            val operation = data.toPendingIntent(context, slot)
+            if (exactAccess && preferencesDataSource.preferences.value.exactReminders) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
+            } else {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, operation)
             }
         }
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pendingIntent)
     }
 
-    fun cancelNextReminder() {
-        val intent = getReminderAction(context)
-        val pendingIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE)
-        alarmManager.cancel(pendingIntent)
+    private fun cancelBroadcast(slot: Int) {
+        PendingIntent.getBroadcast(context, slot, getReminderAction(context), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)
+            ?.let(alarmManager::cancel)
+    }
+
+    fun cancelNextReminder(alarmClock: Boolean) {
+        if (alarmClock) cancelPendingReminderNotifications(CLOCK_SLOT) else cancelBroadcast(0)
     }
 
     fun cancelPendingReminderNotifications(reminderEventId: Int) {
-        alarmManager.cancel(
-            PendingIntent.getBroadcast(
-                context, reminderEventId,
-                getReminderAction(context),
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-            )
-        )
-        Log.d(LogTags.REMINDER, "Cancel pending reminder notification alarms for reID $reminderEventId")
+        cancelBroadcast(reminderEventId)
+        PendingIntent.getForegroundService(context, reminderEventId, AlarmPlaybackService.deliveryIntent(context),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_NO_CREATE)?.let(alarmManager::cancel)
     }
 
     fun cancelPendingReminderNotifications(reminderNotificationData: ReminderNotificationData) {
@@ -155,6 +149,8 @@ class AlarmProcessor @Inject constructor(
     }
 
     companion object {
+        private const val CLOCK_SLOT = -1
+
         fun adjustTimestamp(timeAccess: TimeAccess, instant: Instant): Instant {
             return if (delay >= 0) {
                 Log.d(LogTags.REMINDER, "Debug schedule reminder in $delay milliseconds")

@@ -32,7 +32,7 @@ class ScheduleNextReminderNotificationProcessor @Inject constructor(
             var futureReminderScheduled = false
             val medicines = medicineRepository.getAll()
 
-            while(!futureReminderScheduled) {
+            while (!futureReminderScheduled) {
                 val reminderEvents = reminderEventRepository.getForScheduling(medicines)
                 Log.d(
                     LogTags.REMINDER,
@@ -44,25 +44,24 @@ class ScheduleNextReminderNotificationProcessor @Inject constructor(
                         medicines,
                         reminderEvents
                     )
-                if (scheduledReminders.isEmpty()) {
-                    Log.d(LogTags.REMINDER, "No reminders scheduled")
-                    alarmProcessor.cancelNextReminder()
-                    alarmProcessor.setNextAlarmClockWakeup(null)
+                val batches = if (preferencesDataSource.preferences.value.combineNotifications) {
+                    scheduledReminders.groupBy { it.timestamp.epochSecond / 60 }.values
+                } else {
+                    scheduledReminders.map { listOf(it) }
+                }
+                val (clocks, ordinary) = batches.partition { batch -> batch.any { it.reminder.ringsAsAlarm(it.medicine) } }
+                val clock = clocks.firstOrNull()
+                if (clock == null) alarmProcessor.cancelNextReminder(alarmClock = true)
+                else alarmProcessor.setNextReminderAlarm(ReminderNotificationData.fromScheduledReminders(clock), reminderNotificationProcessor, alarmClock = true)
+
+                val next = ordinary.firstOrNull()
+                if (next == null) {
+                    alarmProcessor.cancelNextReminder(alarmClock = false)
                     return
                 }
-
-                val data = ReminderNotificationData.fromScheduledReminders(
-                    if (preferencesDataSource.preferences.value.combineNotifications) scheduledReminders
-                    else listOf(scheduledReminders[0])
+                futureReminderScheduled = alarmProcessor.setNextReminderAlarm(
+                    ReminderNotificationData.fromScheduledReminders(next), reminderNotificationProcessor, alarmClock = false
                 )
-
-                val nextClock = scheduledReminders.firstOrNull { it.reminder.ringsAsAlarm(it.medicine) }
-                val clockInBatch = nextClock != null &&
-                    (nextClock.reminder.id in data.reminderIds || nextClock.timestamp == data.remindInstant)
-                futureReminderScheduled = alarmProcessor.setNextReminderAlarm(data, reminderNotificationProcessor, clockInBatch)
-                if (futureReminderScheduled) {
-                    alarmProcessor.setNextAlarmClockWakeup(nextClock?.timestamp?.takeUnless { clockInBatch })
-                }
             }
         }
     }

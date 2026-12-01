@@ -1,7 +1,11 @@
 package com.futsch1.medtimer.feature.reminders
 
 import android.annotation.SuppressLint
+import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import com.futsch1.medtimer.core.ui.R
 import android.util.Log
 import com.futsch1.medtimer.core.common.LogTags
 import com.futsch1.medtimer.core.datastore.PersistentDataDataSource
@@ -15,6 +19,7 @@ import javax.inject.Inject
 
 @SuppressLint("DefaultLocale")
 class Notifications @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val notificationSoundManager: NotificationSoundManager,
     private val notificationManager: NotificationManager,
     private val simpleReminderNotificationFactory: SimpleReminderNotificationFactory.Factory,
@@ -40,7 +45,13 @@ class Notifications @Inject constructor(
 
         // The foreground service owns the alarm sound. Keep the high-priority dose controls
         // and full-screen intent without playing the ordinary notification chime first.
-        if (alarmIsRinging) factory.builder.setSilent(true)
+        if (alarmIsRinging) {
+            val channel = NotificationChannel("dose_alarm_controls", context.getString(R.string.high_and_alarm), NotificationManager.IMPORTANCE_HIGH)
+            channel.setSound(null, null)
+            channel.enableVibration(false)
+            notificationManager.createNotificationChannel(channel)
+            factory.builder.setChannelId(channel.id).setSilent(false)
+        }
         notify(notificationId, factory.create())
         Log.d(LogTags.REMINDER, String.format("Show notification nID %d: %s", notificationId, reminderNotification))
 

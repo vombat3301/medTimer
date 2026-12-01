@@ -3,6 +3,7 @@ package com.futsch1.medtimer.feature.reminders.alarm
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
 import android.media.AudioManager
@@ -18,6 +19,10 @@ import androidx.lifecycle.lifecycleScope
 import com.futsch1.medtimer.core.datastore.PreferencesDataSource
 import com.futsch1.medtimer.core.ui.R
 import dagger.hilt.android.AndroidEntryPoint
+import com.futsch1.medtimer.feature.reminders.api.command.ReminderCommandBus
+import com.futsch1.medtimer.feature.reminders.api.notificationData.toReminderNotificationData
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -26,6 +31,7 @@ import javax.inject.Inject
 
 @AndroidEntryPoint
 class AlarmPlaybackService : LifecycleService() {
+    @Inject lateinit var commandBus: ReminderCommandBus
     @Inject lateinit var playback: AlarmPlayback
     @Inject lateinit var preferencesDataSource: PreferencesDataSource
     @Inject lateinit var audioManager: AudioManager
@@ -34,6 +40,7 @@ class AlarmPlaybackService : LifecycleService() {
     private var tone: Ringtone? = null
     private var observing: Job? = null
     private var lastStartId = 0
+    private var pendingDeliveries = 0
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
@@ -52,11 +59,28 @@ class AlarmPlaybackService : LifecycleService() {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
         startForeground(PLAYBACK_NOTIFICATION, notification)
+        if (intent?.action == DELIVER) {
+            val data = intent.extras?.toReminderNotificationData()
+            if (data?.valid == true) {
+                pendingDeliveries++
+                playback.deliveringClock = true
+                lifecycleScope.launch {
+                    try {
+                        withContext(Dispatchers.Default) { commandBus.showReminders(data) }
+                    } finally {
+                        pendingDeliveries--
+                        playback.deliveringClock = pendingDeliveries > 0
+                        stopIfIdle()
+                    }
+                }
+            }
+        }
         observing?.cancel()
         observing = lifecycleScope.launch {
             playback.ringing.collectLatest { deadlines ->
                 if (deadlines.isEmpty()) {
-                    stopSelfResult(lastStartId)
+                    stopPlayback()
+                    stopIfIdle()
                 } else {
                     startPlayback()
                     delay((deadlines.values.min() - SystemClock.elapsedRealtime()).coerceAtLeast(1L))
@@ -65,6 +89,10 @@ class AlarmPlaybackService : LifecycleService() {
             }
         }
         return START_NOT_STICKY
+    }
+
+    private fun stopIfIdle() {
+        if (pendingDeliveries == 0 && playback.ringing.value.isEmpty()) stopSelfResult(lastStartId)
     }
 
     private var playing = false
@@ -90,16 +118,25 @@ class AlarmPlaybackService : LifecycleService() {
         }
     }
 
+    private fun stopPlayback() {
+        if (!playing) return
+        playing = false
+        tone?.stop()
+        tone = null
+        vibrator.cancel()
+    }
+
     override fun onDestroy() {
         observing?.cancel()
-        tone?.stop()
-        vibrator.cancel()
+        stopPlayback()
         super.onDestroy()
     }
 
-    private companion object {
-        const val SILENCE = "silence_alarm_audio"
-        const val CHANNEL = "ringing_alarm"
-        const val PLAYBACK_NOTIFICATION = -2
+    companion object {
+        fun deliveryIntent(context: Context): Intent = Intent(context, AlarmPlaybackService::class.java).setAction(DELIVER)
+        private const val DELIVER = "deliver_dose_alarm"
+        private const val SILENCE = "silence_alarm_audio"
+        private const val CHANNEL = "ringing_alarm"
+        private const val PLAYBACK_NOTIFICATION = -2
     }
 }

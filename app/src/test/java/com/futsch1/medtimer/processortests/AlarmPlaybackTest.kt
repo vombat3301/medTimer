@@ -7,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 import org.robolectric.RobolectricTestRunner
@@ -17,7 +18,9 @@ import java.time.Duration
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class AlarmPlaybackTest {
-    private val context = mock<Context>()
+    private val context = mock<Context> {
+        on { packageName } doReturn "com.futsch1.medtimer.alarmclock"
+    }
     private val playback = AlarmPlayback(context)
 
     @Test

@@ -6,12 +6,12 @@ import com.futsch1.medtimer.feature.reminders.api.notificationData.ReminderNotif
 import com.futsch1.medtimer.feature.reminders.api.notificationData.writeTo
 import com.futsch1.medtimer.feature.reminders.getReminderAction
 
-fun ReminderNotificationData.toPendingIntent(context: Context): PendingIntent {
+fun ReminderNotificationData.toPendingIntent(context: Context, requestCode: Int): PendingIntent {
     val reminderIntent = getReminderAction(context)
     writeTo(reminderIntent)
     return PendingIntent.getBroadcast(
         context,
-        reminderEventIds[0],
+        requestCode,
         reminderIntent,
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
     )
