@@ -17,11 +17,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.futsch1.medtimer"
+        applicationId = "com.futsch1.medtimer.alarmclock"
         minSdk = 28
         targetSdk = 36
-        versionCode = 193
-        versionName = "1.26.6"
+        versionCode = 194
+        versionName = "1.26.6-alarm.1"
         base.archivesName = "MedTimer"
         // Use this deprecated setting because Android Lint will not pick up androidResources.localeFilters correctly
         @Suppress("DEPRECATION")
