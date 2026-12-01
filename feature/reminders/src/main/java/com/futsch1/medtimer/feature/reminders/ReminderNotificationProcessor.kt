@@ -34,6 +34,17 @@ class ReminderNotificationProcessor @Inject constructor(
     private val deliveryMutex = Mutex()
 
     suspend fun processReminders(data: ReminderNotificationData) = deliveryMutex.withLock {
+        if (!data.valid) return@withLock
+        if (data.reminderIds.size > 1 && data.reminderEventIds.all { it == 0 } && !preferencesDataSource.preferences.value.combineNotifications) {
+            for (id in data.reminderIds) {
+                processBatch(ReminderNotificationData(data.remindInstant, listOf(id), listOf(0)))
+            }
+        } else {
+            processBatch(data)
+        }
+    }
+
+    private suspend fun processBatch(data: ReminderNotificationData) {
         // A scheduler wakeup and a previously dispatched primary broadcast may race.
         // An existing event can ring again only through an explicit repeat/snooze.
         val fresh = data.reminderIds.indices.filter { i ->
@@ -44,7 +55,7 @@ class ReminderNotificationProcessor @Inject constructor(
         )
         // Create reminder events and filter those that are already processed
         val reminderNotification =
-            reminderNotificationFactory.create(reminderNotificationData)?.filterAlreadyProcessed() ?: return@withLock
+            reminderNotificationFactory.create(reminderNotificationData)?.filterAlreadyProcessed() ?: return
 
         val nonTakenReminderNotification = handleAutomaticallyTaken(reminderNotification)
         if (nonTakenReminderNotification.reminderNotificationParts.isEmpty()) {

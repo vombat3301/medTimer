@@ -50,7 +50,11 @@ class ScheduleNextReminderNotificationProcessor @Inject constructor(
                     scheduledReminders.map { listOf(it) }
                 }
                 val (clocks, ordinary) = batches.partition { batch -> batch.any { it.reminder.ringsAsAlarm(it.medicine) } }
-                val clock = clocks.firstOrNull()
+                // Wake once for all clocks at the same instant. Re-arming a second
+                // due clock from the first one's callback adds Android's minimum lead time.
+                val clock = clocks.firstOrNull()?.let { first ->
+                    clocks.takeWhile { it.first().timestamp == first.first().timestamp }.flatten()
+                }
                 if (clock == null) alarmProcessor.cancelNextReminder(alarmClock = true)
                 else alarmProcessor.setNextReminderAlarm(ReminderNotificationData.fromScheduledReminders(clock), reminderNotificationProcessor, alarmClock = true)
 

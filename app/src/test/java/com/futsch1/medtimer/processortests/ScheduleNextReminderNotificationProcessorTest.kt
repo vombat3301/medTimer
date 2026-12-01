@@ -7,6 +7,9 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import com.futsch1.medtimer.feature.reminders.alarm.AlarmPlaybackService
 import com.futsch1.medtimer.feature.reminders.getReminderAction
+import com.futsch1.medtimer.feature.reminders.api.notificationData.toReminderNotificationData
+import org.mockito.kotlin.argumentCaptor
+import org.robolectric.Shadows.shadowOf
 import com.futsch1.medtimer.core.common.di.TimeAccessModule
 import com.futsch1.medtimer.core.datastore.di.DatastoreModule
 import com.futsch1.medtimer.core.domain.model.ReminderEvent
@@ -195,6 +198,24 @@ class ScheduleNextReminderNotificationProcessorTest {
             any()
         )
         verify(reminderContext.alarmManagerMock, never()).cancel(any<PendingIntent>())
+    }
+
+    @Test
+    fun simultaneousClockDosesShareOneSystemWakeupWithGroupingDisabled() {
+        reminderContext.repositoryFakes.medicines.add(MedicineEntity("Test").also {
+            it.medicineId = 1
+            it.showNotificationAsAlarm = true
+        })
+        for (id in 1..2) {
+            reminderContext.repositoryFakes.reminders.add(TestHelper.buildReminder(1, id, "1", 600, 1).toEntity())
+        }
+
+        runBlocking { scheduleNextReminderNotificationProcessor.scheduleNextReminder() }
+
+        val operation = argumentCaptor<PendingIntent>()
+        verify(boundAlarmManager).setAlarmClock(any(), operation.capture())
+        val data = shadowOf(operation.firstValue).savedIntent.extras!!.toReminderNotificationData()
+        assertEquals(listOf(1, 2), data.reminderIds.sorted())
     }
 
     @Test
